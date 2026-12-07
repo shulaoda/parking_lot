@@ -22,11 +22,18 @@ backtrace = { version = "0.3.60", optional = true }
 [target.'cfg(unix)'.dependencies]
 libc = "0.2.95"
 
+# The pthread constants and `pthread_condattr_setclock` for wasi first appear in 0.2.191.
+[target.'cfg(target_os = "wasi")'.dependencies]
+libc = "0.2.191"
+
 [target.'cfg(target_os = "redox")'.dependencies]
 redox_syscall = "0.5"
 
 [target.'cfg(windows)'.dependencies]
 windows-link = "0.2.0"
+
+[dev-dependencies]
+parking_lot = { path = ".." }
 
 [features]
 nightly = []

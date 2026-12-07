@@ -51,6 +51,24 @@ jobs:
     - run: rustup default nightly
     - run: rustup target add ${{ matrix.target }}
     - run: cargo build --workspace --target ${{ matrix.target }} --features nightly
+  test_wasi_threads:
+    runs-on: ubuntu-latest
+    env:
+      CARGO_TARGET_WASM32_WASIP1_THREADS_RUNNER: wasmtime run -W threads=y -S threads=y
+    steps:
+    - uses: actions/checkout@v4
+    - run: rustup default stable
+    - run: rustup target add wasm32-wasip1-threads
+    # Later wasmtime releases dropped wasi-threads (`-S threads`).
+    - run: |
+        asset=wasmtime-v35.0.0-x86_64-linux
+        sha256=e3d2aae710a5cef548ab13f7e4ed23adc4fa1e9b4797049f4459320f32224011
+        curl -sSfL -o "$asset.tar.xz" "https://github.com/bytecodealliance/wasmtime/releases/download/v35.0.0/$asset.tar.xz"
+        sha256sum -c --strict - <<<"$sha256  $asset.tar.xz"
+        sudo tar -xJf "$asset.tar.xz" --strip-components=1 -C /usr/local/bin "$asset/wasmtime"
+    - run: cargo test -p parking_lot_core --target wasm32-wasip1-threads --test wasi_futex_hook
+    # Tests that panic on purpose abort on wasi, so they are skipped.
+    - run: cargo test -p parking_lot --lib --target wasm32-wasip1-threads -- --skip unwind --skip panic --skip poison --skip wait_for_force_to_finish
   build_docs:
     runs-on: ubuntu-latest
     steps:

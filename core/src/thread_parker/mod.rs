@@ -78,15 +78,18 @@ cfg_if! {
         target_os = "wasi",
         any(target_feature = "atomics", parking_lot_core_wasi_threads)
     ))] {
-        // Stable fallback for threaded WASI targets: std's futex-backed
-        // Mutex/Condvar. The wasm_atomic parker above is preferred but its
-        // intrinsics are nightly-only (rust-lang/rust#77839).
+        // Stable fallback for threaded WASI targets: wasi-libc's pthread
+        // mutex and condvar, as in parking_lot_core 0.10. They wait through
+        // wasi-libc's futex hook, which a host can turn into a busy-wait on a
+        // thread that must not block, such as a browser's main thread. The
+        // wasm_atomic parker above is preferred but its intrinsics are
+        // nightly-only (rust-lang/rust#77839).
         //
         // `target_feature = "atomics"` is itself only observable on nightly
         // (the wasm `atomics` target feature is unstable, so stable rustc does
         // not put it in the cfg set), so build.rs also sets
         // `parking_lot_core_wasi_threads` from the target triple.
-        #[path = "wasi_threads.rs"]
+        #[path = "unix.rs"]
         mod imp;
     } else if #[cfg(target_family = "wasm")] {
         #[path = "wasm.rs"]
